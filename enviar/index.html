@@ -112,6 +112,15 @@
           <button id="sair" type="button" class="botao leve pequeno">Sair</button>
         </div>
 
+        <fieldset class="escolha-pasta">
+          <legend>Pasta de destino</legend>
+          <div class="escolha-opcoes">
+            {%- for pasta in site.pastas %}
+            <label><input type="radio" name="pasta" value="{{ pasta | escape }}"><span>{{ pasta | escape }}</span></label>
+            {%- endfor %}
+          </div>
+        </fieldset>
+
         <label id="solta" class="solta">
           <span class="solta-icone" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -141,7 +150,7 @@
             </svg>
             Publicar
           </button>
-          <p class="aviso-publico">Arquivos enviados ficam públicos neste repositório.</p>
+          <p id="falta" class="aviso-publico">Arquivos enviados ficam públicos neste repositório.</p>
         </div>
 
         <ul id="situacao" class="linhas" role="status"></ul>

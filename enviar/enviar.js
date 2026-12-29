@@ -5,6 +5,13 @@ const REPO = document.body.dataset.repo;
 const TIPOS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'txt', 'csv', 'jpg', 'jpeg', 'png', 'webp', 'zip'];
 const LIMITE = 25 * 1024 * 1024;
 const $ = id => document.getElementById(id);
+const opcoesPasta = [...document.querySelectorAll('input[name=pasta]')];
+const PASTAS = opcoesPasta.map(o => o.value);
+const pastaEscolhida = () => (opcoesPasta.find(o => o.checked) || {}).value || '';
+// Os documentos são identificados por "pasta/nome"; os antigos, sem pasta, só por "nome".
+const codificar = rel => rel.split('/').map(encodeURIComponent).join('/');
+const nomeDe = rel => rel.split('/').pop();
+const pastaDe = rel => rel.split('/').slice(0, -1).join('/') || 'Sem pasta';
 let fila = [], publicados = new Map(), ocupado = false;
 
 function avisar(texto, erro = false) {
@@ -48,7 +55,7 @@ async function api(caminho, opcoes = {}) {
   throw erro;
 }
 
-const caminhoDe = nome => `/contents/documentos/${encodeURIComponent(nome)}`;
+const caminhoDe = rel => `/contents/documentos/${codificar(rel)}`;
 const extensao = nome => nome.includes('.') ? nome.split('.').pop().toLowerCase() : '';
 
 function nomeSeguro(nome) {
@@ -113,7 +120,7 @@ function linha(nome, detalhe, rotulo, acao, opcoes = {}) {
   b.className = `botao pequeno ${opcoes.perigo ? 'perigo' : 'leve'}`;
   b.textContent = rotulo;
   b.disabled = ocupado;
-  b.setAttribute('aria-label', `${rotulo} ${nome}`);
+  b.setAttribute('aria-label', `${rotulo} ${nome}${opcoes.pasta ? ` de ${opcoes.pasta}` : ''}`);
   b.addEventListener('click', acao);
   acoes.append(b);
 
@@ -122,12 +129,14 @@ function linha(nome, detalhe, rotulo, acao, opcoes = {}) {
 }
 
 function desenhar() {
+  const pasta = pastaEscolhida();
   $('fila').replaceChildren(...fila.map(f => {
     const tamanho = formatarTamanho(f.arquivo.size);
-    const detalhe = publicados.has(f.nome) ? `${tamanho} · Vai substituir o arquivo publicado` : tamanho;
+    const troca = pasta && publicados.has(`${pasta}/${f.nome}`);
+    const detalhe = troca ? `${tamanho} · Vai substituir o arquivo publicado` : tamanho;
     return linha(f.nome, detalhe, 'Tirar', () => {
       fila = fila.filter(x => x !== f); desenhar();
-    }, { aviso: publicados.has(f.nome) });
+    }, { aviso: troca });
   }));
 
   const nomesPublicados = [...publicados.keys()];
@@ -135,9 +144,10 @@ function desenhar() {
 
   if (nomesPublicados.length) {
     $('lista').replaceChildren(...nomesPublicados.map(n =>
-      linha(n, '', 'Apagar', () => apagar(n), {
+      linha(nomeDe(n), pastaDe(n), 'Apagar', () => apagar(n), {
         perigo: true,
-        urlAbrir: `../documentos/${encodeURIComponent(n)}`,
+        pasta: pastaDe(n),
+        urlAbrir: `../documentos/${codificar(n)}`,
       })
     ));
   } else {
@@ -147,14 +157,20 @@ function desenhar() {
     $('lista').replaceChildren(li);
   }
 
-  $('enviar').disabled = ocupado || !fila.length || !$('aceite').checked;
+  const falta = !pasta ? 'Escolha a pasta de destino.' : !fila.length ? 'Escolha os arquivos.' : !$('aceite').checked ? 'Marque a confirmação acima.' : '';
+  $('falta').textContent = falta || `Vai para a pasta ${pasta} e ficará público.`;
+  $('enviar').disabled = ocupado || Boolean(falta);
+  for (const o of opcoesPasta) o.disabled = ocupado;
   $('arquivos').disabled = $('sair').disabled = $('aceite').disabled = ocupado;
 }
 
 async function carregar() {
-  let itens = [];
-  try { itens = await api('/contents/documentos'); } catch (e) { if (e.status !== 404) throw e; }
-  publicados = new Map(itens.filter(i => i.type === 'file').map(i => [i.name, i.sha]));
+  const listar = async pasta => {
+    let itens = [];
+    try { itens = await api(`/contents/documentos${pasta && `/${codificar(pasta)}`}`); } catch (e) { if (e.status !== 404) throw e; }
+    return itens.filter(i => i.type === 'file' && !i.name.startsWith('.')).map(i => [pasta ? `${pasta}/${i.name}` : i.name, i.sha]);
+  };
+  publicados = new Map((await Promise.all([...PASTAS, ''].map(listar))).flat());
 }
 
 function adicionar(arquivos) {
@@ -193,7 +209,7 @@ function mostrarSituacao() {
 
     const spanNome = document.createElement('span');
     spanNome.className = 'linha-nome';
-    spanNome.textContent = nome;
+    spanNome.textContent = nomeDe(nome);
 
     const s = document.createElement('span');
     s.className = `linha-meta${p.estado === 'pronto' ? ' ok' : p.estado === 'demorou' ? ' aviso-cor' : ''}`;
@@ -206,10 +222,10 @@ function mostrarSituacao() {
     const statusTxt = p.estado === 'pronto' ? (p.sha ? 'Já está no site' : 'Saiu do site')
       : p.estado === 'demorou' ? 'Está demorando mais que o normal'
       : p.sha ? 'Publicando, espere um pouco...' : 'Removendo, espere um pouco...';
-    s.append(document.createTextNode(statusTxt));
+    s.append(document.createTextNode(`${pastaDe(nome)} · ${statusTxt}`));
 
     texto.append(spanNome, s);
-    info.append(criarBadge(nome), texto);
+    info.append(criarBadge(nomeDe(nome)), texto);
     li.append(info);
 
     if (p.estado === 'demorou' || (p.estado === 'pronto' && p.sha)) {
@@ -218,7 +234,7 @@ function mostrarSituacao() {
       const a = document.createElement('a');
       a.className = 'botao leve pequeno'; a.target = '_blank'; a.rel = 'noopener noreferrer';
       a.textContent = p.sha && p.estado === 'pronto' ? 'Abrir' : 'Ver andamento';
-      a.href = p.estado === 'pronto' ? `../documentos/${encodeURIComponent(nome)}?v=${p.sha.slice(0, 8)}` : `https://github.com/${REPO}/actions`;
+      a.href = p.estado === 'pronto' ? `../documentos/${codificar(nome)}?v=${p.sha.slice(0, 8)}` : `https://github.com/${REPO}/actions`;
       acoes.append(a);
       li.append(acoes);
     }
@@ -227,7 +243,7 @@ function mostrarSituacao() {
 }
 
 async function shaPublicado(nome) {
-  const r = await fetch(`../documentos/${encodeURIComponent(nome)}?t=${Date.now()}`, { cache: 'no-store' });
+  const r = await fetch(`../documentos/${codificar(nome)}?t=${Date.now()}`, { cache: 'no-store' });
   if (!r.ok) return '';
   const dados = new Uint8Array(await r.arrayBuffer()), topo = new TextEncoder().encode(`blob ${dados.length}\0`);
   const tudo = new Uint8Array(topo.length + dados.length);
@@ -248,7 +264,7 @@ async function acompanhar(nome, sha, trocado = false) {
       const r = await fetch(`../?t=${Date.now()}`, { cache: 'no-store' });
       if (r.ok) {
         const pagina = new DOMParser().parseFromString(await r.text(), 'text/html');
-        const nomes = new Set([...pagina.querySelectorAll('a.folha')].map(a => decodeURIComponent(a.getAttribute('href').split('/').pop()).normalize('NFC')));
+        const nomes = new Set([...pagina.querySelectorAll('a.folha')].map(a => decodeURIComponent(a.getAttribute('href').split('/documentos/')[1]).normalize('NFC')));
         for (const [n, p] of abertos()) {
           const visivel = nomes.has(n.normalize('NFC'));
           if (p.sha ? visivel && (!p.trocado || await shaPublicado(n) === p.sha) : !visivel) p.estado = 'pronto';
@@ -264,41 +280,43 @@ async function acompanhar(nome, sha, trocado = false) {
 }
 
 async function publicar() {
-  if (ocupado || !fila.length || !$('aceite').checked) return;
+  const pasta = pastaEscolhida();
+  if (ocupado || !pasta || !fila.length || !$('aceite').checked) return;
   ocupado = true; desenhar();
   let n = 0;
   try {
     while (fila.length) {
-      const { nome, arquivo } = fila[0];
+      const { nome, arquivo } = fila[0], rel = `${pasta}/${nome}`;
       avisar(`Enviando ${nome}...`);
-      const corpo = { message: `Publica ${nome}`, content: await base64(arquivo) };
-      if (publicados.has(nome)) corpo.sha = publicados.get(nome);
-      const r = await api(caminhoDe(nome), { method: 'PUT', body: JSON.stringify(corpo) });
-      acompanhar(nome, r.content.sha, publicados.has(nome) || pendentes.has(nome));
-      publicados.set(nome, r.content.sha);
+      const corpo = { message: `Publica ${rel}`, content: await base64(arquivo) };
+      if (publicados.has(rel)) corpo.sha = publicados.get(rel);
+      const r = await api(caminhoDe(rel), { method: 'PUT', body: JSON.stringify(corpo) });
+      acompanhar(rel, r.content.sha, publicados.has(rel) || pendentes.has(rel));
+      publicados.set(rel, r.content.sha);
       fila.shift(); n++; desenhar();
     }
     $('aceite').checked = false;
-    avisar(`${n === 1 ? '1 documento enviado' : `${n} documentos enviados`}. Acompanhe abaixo quando aparecer no site.`);
+    avisar(`${n === 1 ? '1 documento enviado' : `${n} documentos enviados`} para ${pasta}. Acompanhe abaixo quando aparecer no site.`);
   } catch (e) { avisar(`${n ? `${n} enviado(s). ` : ''}${fila[0].nome} não foi enviado. ${e.message}`, true); }
   ocupado = false; desenhar();
 }
 
 async function apagar(nome) {
-  if (ocupado || !confirm(`Apagar "${nome}" do site?\n\nUma cópia continua no histórico público do repositório.`)) return;
+  if (ocupado || !confirm(`Apagar "${nomeDe(nome)}" (${pastaDe(nome)}) do site?\n\nUma cópia continua no histórico público do repositório.`)) return;
   ocupado = true; desenhar();
   try {
     await api(caminhoDe(nome), { method: 'DELETE', body: JSON.stringify({ message: `Remove ${nome}`, sha: publicados.get(nome) }) });
     publicados.delete(nome);
     acompanhar(nome, '');
-    avisar(`${nome} foi apagado. Acompanhe abaixo quando sair do site.`);
-  } catch (e) { avisar(`${nome} não foi apagado. ${e.message}`, true); }
+    avisar(`${nomeDe(nome)} foi apagado. Acompanhe abaixo quando sair do site.`);
+  } catch (e) { avisar(`${nomeDe(nome)} não foi apagado. ${e.message}`, true); }
   ocupado = false; desenhar();
 }
 
 function sair() {
   chave = ''; fila = []; publicados = new Map();
   $('chave').value = ''; $('chave').type = 'password'; $('aceite').checked = false;
+  for (const o of opcoesPasta) o.checked = false;
   if ($('toggle-chave')) {
     $('toggle-chave').setAttribute('aria-pressed', 'false');
     $('toggle-chave').setAttribute('aria-label', 'Mostrar chave');
@@ -336,6 +354,7 @@ $('entrar').addEventListener('submit', async ev => {
 $('sair').addEventListener('click', () => { sair(); avisar('Você saiu.'); });
 $('enviar').addEventListener('click', publicar);
 $('aceite').addEventListener('change', desenhar);
+for (const o of opcoesPasta) o.addEventListener('change', desenhar);
 $('arquivos').accept = TIPOS.map(t => `.${t}`).join(',');
 $('arquivos').addEventListener('change', e => { adicionar(e.target.files); e.target.value = ''; });
 for (const t of ['dragover', 'drop']) document.addEventListener(t, e => e.preventDefault());

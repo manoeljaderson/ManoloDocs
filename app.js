@@ -1,9 +1,10 @@
 'use strict';
 (function () {
-  var grade = document.getElementById('grade');
-  if (!grade) return;
+  var pastas = document.getElementById('pastas');
+  if (!pastas) return;
+  var grades = [].slice.call(pastas.querySelectorAll('.grade'));
 
-  var itens = [].slice.call(grade.querySelectorAll(':scope > li'));
+  var itens = [].slice.call(pastas.querySelectorAll('.grade > li'));
   var busca = document.getElementById('busca');
   var btnLimparBusca = document.getElementById('busca-limpar');
   var atalhoBusca = document.getElementById('busca-atalho');
@@ -26,7 +27,7 @@
      ---------------------------------------------------------------------- */
   function aplicarVista(vista) {
     var ehLista = vista === 'lista';
-    grade.classList.toggle('is-lista', ehLista);
+    grades.forEach(function (g) { g.classList.toggle('is-lista', ehLista); });
     if (btnGrade) btnGrade.setAttribute('aria-pressed', String(!ehLista));
     if (btnLista) btnLista.setAttribute('aria-pressed', String(ehLista));
   }
@@ -106,8 +107,13 @@
 
     if (btnLimparBusca) btnLimparBusca.hidden = !termoBruto;
     if (atalhoBusca) atalhoBusca.hidden = Boolean(termoBruto);
-    if (vazio) vazio.hidden = visiveis > 0;
-    grade.hidden = visiveis === 0;
+    if (vazio) vazio.hidden = visiveis > 0 || !itens.length;
+    pastas.hidden = itens.length > 0 && visiveis === 0;
+    grades.forEach(function (g) {
+      var algum = [].some.call(g.children, function (li) { return !li.hidden; });
+      g.hidden = !algum;
+      g.parentElement.querySelector('.pasta-vazia').hidden = algum;
+    });
 
     if (meta) {
       var filtrando = filtroAtivo !== 'todos' || Boolean(q);
@@ -280,7 +286,7 @@
     renderizarPreview(listaPreview[indiceAtual]);
   }
 
-  grade.addEventListener('click', function (ev) {
+  pastas.addEventListener('click', function (ev) {
     var trigger = ev.target.closest('a.folha, button[data-preview]');
     if (!trigger) return;
     if (trigger.tagName === 'A' && (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0)) {
