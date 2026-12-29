@@ -1771,7 +1771,7 @@ label {
 /* ==========================================================================
    Links curtos
    ========================================================================== */
-.link-form { display: grid; gap: 1rem; margin-top: 1rem; }
+.link-form { display: grid; gap: 1rem; margin: 1rem 0; }
 .link-form select,
 .link-prefixo input {
   width: 100%;
