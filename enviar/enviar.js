@@ -97,6 +97,66 @@ const base64 = arquivo => new Promise((ok, falha) => {
   l.readAsDataURL(arquivo);
 });
 
+// Acompanha a publicação até a mudança aparecer de fato no site.
+const pendentes = new Map();
+let acompanhando = false;
+
+function mostrarSituacao() {
+  $('situacao').replaceChildren(...[...pendentes].map(([nome, p]) => {
+    const li = document.createElement('li'), texto = document.createElement('span'), s = document.createElement('small');
+    texto.textContent = nome;
+    s.textContent = p.estado === 'pronto' ? (p.sha ? 'Já está no site' : 'Saiu do site')
+      : p.estado === 'demorou' ? 'Está demorando mais que o normal' : p.sha ? 'Publicando, espere um pouco...' : 'Removendo, espere um pouco...';
+    s.classList.toggle('ok', p.estado === 'pronto');
+    texto.append(s); li.append(texto);
+    if (p.estado === 'demorou' || (p.estado === 'pronto' && p.sha)) {
+      const a = document.createElement('a');
+      a.className = 'botao leve'; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.textContent = p.sha && p.estado === 'pronto' ? 'Abrir' : 'Ver andamento';
+      a.href = p.estado === 'pronto' ? `../documentos/${encodeURIComponent(nome)}?v=${p.sha.slice(0, 8)}` : `https://github.com/${REPO}/actions`;
+      li.append(a);
+    }
+    return li;
+  }));
+}
+
+async function shaPublicado(nome) {
+  const r = await fetch(`../documentos/${encodeURIComponent(nome)}?t=${Date.now()}`, { cache: 'no-store' });
+  if (!r.ok) return '';
+  const dados = new Uint8Array(await r.arrayBuffer()), topo = new TextEncoder().encode(`blob ${dados.length}\0`);
+  const tudo = new Uint8Array(topo.length + dados.length);
+  tudo.set(topo); tudo.set(dados, topo.length);
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-1', tudo))].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function acompanhar(nome, sha, trocado = false) {
+  pendentes.delete(nome);
+  pendentes.set(nome, { sha, trocado, estado: 'publicando', limite: Date.now() + 5 * 60000 });
+  mostrarSituacao();
+  if (acompanhando) return;
+  acompanhando = true;
+  const abertos = () => [...pendentes].filter(([, p]) => p.estado === 'publicando');
+  while (abertos().length) {
+    await new Promise(ok => setTimeout(ok, 6000));
+    try {
+      const r = await fetch(`../?t=${Date.now()}`, { cache: 'no-store' });
+      if (r.ok) {
+        const pagina = new DOMParser().parseFromString(await r.text(), 'text/html');
+        const nomes = new Set([...pagina.querySelectorAll('a.folha')].map(a => decodeURIComponent(a.getAttribute('href').split('/').pop()).normalize('NFC')));
+        for (const [n, p] of abertos()) {
+          const visivel = nomes.has(n.normalize('NFC'));
+          if (p.sha ? visivel && (!p.trocado || await shaPublicado(n) === p.sha) : !visivel) p.estado = 'pronto';
+        }
+      }
+    } catch { /* falha passageira: tenta na próxima volta */ }
+    for (const [, p] of abertos()) if (Date.now() > p.limite) p.estado = 'demorou';
+    mostrarSituacao();
+  }
+  acompanhando = false;
+  // Evita que o navegador mostre a cópia antiga da página inicial.
+  $('voltar').href = `../?v=${Date.now()}`;
+}
+
 async function publicar() {
   if (ocupado || !fila.length || !$('aceite').checked) return;
   ocupado = true; desenhar();
@@ -108,11 +168,12 @@ async function publicar() {
       const corpo = { message: `Publica ${nome}`, content: await base64(arquivo) };
       if (publicados.has(nome)) corpo.sha = publicados.get(nome);
       const r = await api(caminhoDe(nome), { method: 'PUT', body: JSON.stringify(corpo) });
+      acompanhar(nome, r.content.sha, publicados.has(nome) || pendentes.has(nome));
       publicados.set(nome, r.content.sha);
       fila.shift(); n++; desenhar();
     }
     $('aceite').checked = false;
-    avisar(`${n === 1 ? '1 documento enviado' : `${n} documentos enviados`}. Aparece no site em um ou dois minutos.`);
+    avisar(`${n === 1 ? '1 documento enviado' : `${n} documentos enviados`}. Acompanhe abaixo quando aparecer no site.`);
   } catch (e) { avisar(`${n ? `${n} enviado(s). ` : ''}${fila[0].nome} não foi enviado. ${e.message}`, true); }
   ocupado = false; desenhar();
 }
@@ -123,7 +184,8 @@ async function apagar(nome) {
   try {
     await api(caminhoDe(nome), { method: 'DELETE', body: JSON.stringify({ message: `Remove ${nome}`, sha: publicados.get(nome) }) });
     publicados.delete(nome);
-    avisar(`${nome} foi apagado. Some do site em um ou dois minutos.`);
+    acompanhar(nome, '');
+    avisar(`${nome} foi apagado. Acompanhe abaixo quando sair do site.`);
   } catch (e) { avisar(`${nome} não foi apagado. ${e.message}`, true); }
   ocupado = false; desenhar();
 }

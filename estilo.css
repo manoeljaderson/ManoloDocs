@@ -58,3 +58,5 @@ label{font-weight:600}
 .separa{margin-top:3rem}
 .msg{margin:0 0 1.5rem;padding:.9rem 1.1rem;background:var(--folha);border:1px solid var(--verde);border-radius:.6rem;overflow-wrap:anywhere}
 .msg.erro{border-color:var(--vermelho)}
+.linhas small.ok{color:var(--verde);font-weight:600}
+a.botao{text-decoration:none;white-space:nowrap}

@@ -4,7 +4,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
@@ -16,7 +16,7 @@
 <header class="topo topo-menor">
 <div class="largura estreita">
 <h1>Área de envio</h1>
-<p><a href="{{ '/' | relative_url }}">Voltar ao site</a></p>
+<p><a id="voltar" href="{{ '/' | relative_url }}">Voltar ao site</a></p>
 </div>
 </header>
 <main class="largura estreita">
@@ -39,6 +39,7 @@
 <ul id="fila" class="linhas"></ul>
 <label class="aceite"><input id="aceite" type="checkbox"> <span>Confirmo que estes arquivos podem ser vistos por qualquer pessoa.</span></label>
 <button id="enviar" type="button" class="botao" disabled>Publicar</button>
+<ul id="situacao" class="linhas" role="status"></ul>
 <h2 class="separa">Publicados</h2>
 <ul id="lista" class="linhas"></ul>
 </div>
