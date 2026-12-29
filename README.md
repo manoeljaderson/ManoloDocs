@@ -1,4 +1,4 @@
-# Meu site
+# ManoloDocs
 
 Site: https://manoeljaderson.github.io/meu-site/
 
