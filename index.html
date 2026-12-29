@@ -3,15 +3,46 @@
 {%- assign total = 0 -%}
 {%- assign total_tipos = 0 -%}
 {%- assign tipos_lista = "|" -%}
+{%- assign pastas_raw = "|" -%}
+{%- if site.pastas -%}
+  {%- for p in site.pastas -%}
+    {%- assign p_limpo = p | strip -%}
+    {%- assign p_tok = "|" | append: p_limpo | append: "|" -%}
+    {%- if p_limpo != "" -%}
+      {%- unless pastas_raw contains p_tok -%}
+        {%- assign pastas_raw = pastas_raw | append: p_limpo | append: "|" -%}
+      {%- endunless -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endif -%}
 {%- for f in site.static_files -%}
   {%- if f.path contains '/documentos/' -%}
-    {%- assign total = total | plus: 1 -%}
-    {%- assign t = f.extname | remove: '.' | downcase -%}
-    {%- assign token = "|" | append: t | append: "|" -%}
-    {%- unless tipos_lista contains token -%}
-      {%- assign tipos_lista = tipos_lista | append: t | append: "|" -%}
-      {%- assign total_tipos = total_tipos | plus: 1 -%}
+    {%- assign primeiro = f.name | slice: 0 -%}
+    {%- unless primeiro == '.' -%}
+      {%- assign total = total | plus: 1 -%}
+      {%- assign t = f.extname | remove: '.' | downcase -%}
+      {%- assign token = "|" | append: t | append: "|" -%}
+      {%- unless tipos_lista contains token -%}
+        {%- assign tipos_lista = tipos_lista | append: t | append: "|" -%}
+        {%- assign total_tipos = total_tipos | plus: 1 -%}
+      {%- endunless -%}
+      {%- assign rel = f.path | remove_first: '/documentos/' -%}
+      {%- assign partes = rel | split: '/' -%}
+      {%- if partes.size > 1 -%}
+        {%- assign pf = partes | first -%}
+        {%- assign p_tok = "|" | append: pf | append: "|" -%}
+        {%- unless pastas_raw contains p_tok -%}
+          {%- assign pastas_raw = pastas_raw | append: pf | append: "|" -%}
+        {%- endunless -%}
+      {%- endif -%}
     {%- endunless -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- assign pastas_array = pastas_raw | split: "|" -%}
+{%- assign total_pastas = 0 -%}
+{%- for p in pastas_array -%}
+  {%- if p != "" -%}
+    {%- assign total_pastas = total_pastas | plus: 1 -%}
   {%- endif -%}
 {%- endfor -%}
 <!DOCTYPE html>
@@ -32,7 +63,7 @@
   <script src="{{ '/tema.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
   <script src="{{ '/app.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 </head>
-<body>
+<body data-enviar-url="{{ '/enviar/' | relative_url }}">
   <header class="nav">
     <div class="largura nav-inner">
       <a class="marca" href="{{ '/' | relative_url }}">
@@ -74,198 +105,293 @@
         <h1>{{ site.title | escape }}</h1>
         <p class="hero-desc">{{ site.description | escape }}</p>
       </div>
-      {% if total > 0 %}
+      {% if total_pastas > 0 or total > 0 %}
       <div class="hero-stats" aria-label="Resumo da biblioteca">
+        {% if total_pastas > 0 %}
+        <div class="stat">
+          <span class="stat-valor">{{ total_pastas }}</span>
+          <span class="stat-rotulo">{% if total_pastas == 1 %}pasta{% else %}pastas{% endif %}</span>
+        </div>
+        <span class="stat-div" aria-hidden="true"></span>
+        {% endif %}
         <div class="stat">
           <span class="stat-valor">{{ total }}</span>
           <span class="stat-rotulo">{% if total == 1 %}arquivo{% else %}arquivos{% endif %}</span>
         </div>
+        {% if total_tipos > 0 %}
         <span class="stat-div" aria-hidden="true"></span>
         <div class="stat">
           <span class="stat-valor">{{ total_tipos }}</span>
           <span class="stat-rotulo">{% if total_tipos == 1 %}formato{% else %}formatos{% endif %}</span>
         </div>
+        {% endif %}
       </div>
       {% endif %}
     </div>
   </section>
 
   <main class="largura biblioteca">
-    {% if total == 0 %}
-    <div class="vazio">
-      <span class="vazio-icone" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-          <polyline points="14 2 14 8 20 8"/>
-        </svg>
-      </span>
-      <h3>Nenhum documento publicado ainda</h3>
-      <p>Envie seus arquivos pela área de envio para que eles apareçam aqui automaticamente.</p>
-      <a class="botao" href="{{ '/enviar/' | relative_url }}">Ir para a área de envio</a>
-    </div>
-    {% else %}
-    <div class="toolbar">
-      <div id="filtros" class="filtros" role="group" aria-label="Filtrar por tipo">
-        <button type="button" class="filtro-btn" data-filtro="todos" aria-pressed="true">Todos <span class="filtro-qtd">{{ total }}</span></button>
-        <button type="button" class="filtro-btn" data-filtro="img" aria-pressed="false">Imagens <span class="filtro-qtd">0</span></button>
-        <button type="button" class="filtro-btn" data-filtro="pdf" aria-pressed="false">PDF <span class="filtro-qtd">0</span></button>
-        <button type="button" class="filtro-btn" data-filtro="doc" aria-pressed="false">Documentos <span class="filtro-qtd">0</span></button>
-        <button type="button" class="filtro-btn" data-filtro="sheet" aria-pressed="false">Planilhas <span class="filtro-qtd">0</span></button>
-        <button type="button" class="filtro-btn" data-filtro="slide" aria-pressed="false">Apresentações <span class="filtro-qtd">0</span></button>
-        <button type="button" class="filtro-btn" data-filtro="zip" aria-pressed="false">Compactados <span class="filtro-qtd">0</span></button>
-      </div>
-
-      <div class="toolbar-direita">
-        <div class="campo-busca">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="8"/>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    <div id="breadcrumb-bar" class="breadcrumb-bar" hidden>
+      <nav class="breadcrumb" aria-label="Caminho da pasta">
+        <button id="voltar-raiz" type="button" class="crumb-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12"/>
+            <polyline points="12 19 5 12 12 5"/>
           </svg>
-          <input id="busca" type="search" placeholder="Buscar documento..." aria-label="Buscar documento" autocomplete="off">
-          <span id="busca-atalho" class="busca-atalho" aria-hidden="true">/</span>
-          <button id="busca-limpar" type="button" class="busca-limpar" aria-label="Limpar busca" hidden>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-              <line x1="18" y1="6" x2="6" y2="18"/>
-              <line x1="6" y1="6" x2="18" y2="18"/>
+          <span>Início</span>
+        </button>
+        <span class="crumb-sep" aria-hidden="true">/</span>
+        <span id="crumb-atual" class="crumb-atual"></span>
+      </nav>
+      <a id="enviar-pasta" class="botao leve pequeno" href="{{ '/enviar/' | relative_url }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <span>Enviar para esta pasta</span>
+      </a>
+    </div>
+
+    {% if total_pastas > 0 %}
+    <section id="secao-pastas" class="secao-pastas" aria-labelledby="titulo-pastas">
+      <div class="secao-titulo-row">
+        <h2 id="titulo-pastas" class="secao-titulo">Pastas</h2>
+      </div>
+      <ul id="pastas-grid" class="pastas-grid">
+        {%- for p in pastas_array -%}
+        {%- if p != "" -%}
+          {%- assign p_down = p | downcase -%}
+          {%- assign p_count = 0 -%}
+          {%- for f in site.static_files -%}
+            {%- if f.path contains '/documentos/' -%}
+              {%- assign ch = f.name | slice: 0 -%}
+              {%- unless ch == '.' -%}
+                {%- assign rel = f.path | remove_first: '/documentos/' -%}
+                {%- assign partes = rel | split: '/' -%}
+                {%- if partes.size > 1 -%}
+                  {%- assign pf = partes | first -%}
+                  {%- if pf == p -%}
+                    {%- assign p_count = p_count | plus: 1 -%}
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endunless -%}
+            {%- endif -%}
+          {%- endfor -%}
+        <li>
+          <button type="button" class="pasta-card" data-abrir-pasta="{{ p | escape }}">
+            <span class="pasta-icone{% if p_down contains 'box' %} is-box{% endif %}" aria-hidden="true">
+              {%- if p_down contains 'box' -%}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="7" width="20" height="10" rx="2.5"/>
+                <circle cx="7" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+                <line x1="12" y1="12" x2="17" y2="12"/>
+                <path d="M6 17v2M18 17v2"/>
+              </svg>
+              {%- elsif p_down contains 'tv' or p_down contains 'smart' -%}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="13" rx="2"/>
+                <path d="M8 21h8M12 17v4"/>
+              </svg>
+              {%- else -%}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+              </svg>
+              {%- endif -%}
+            </span>
+            <span class="pasta-info">
+              <span class="pasta-nome">{{ p | escape }}</span>
+              <span class="pasta-qtd">{% if p_count == 0 %}Vazia{% elsif p_count == 1 %}1 arquivo{% else %}{{ p_count }} arquivos{% endif %}</span>
+            </span>
+            <svg class="pasta-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"/>
             </svg>
           </button>
+        </li>
+        {%- endif -%}
+        {%- endfor -%}
+      </ul>
+    </section>
+    {% endif %}
+
+    <section id="secao-arquivos" aria-labelledby="titulo-arquivos">
+      <div id="titulo-arquivos-row" class="secao-titulo-row">
+        <h2 id="titulo-arquivos" class="secao-titulo">Arquivos gerais</h2>
+      </div>
+
+      <div id="toolbar" class="toolbar">
+        <div id="filtros" class="filtros" role="group" aria-label="Filtrar por tipo">
+          <button type="button" class="filtro-btn" data-filtro="todos" aria-pressed="true">Todos <span class="filtro-qtd">{{ total }}</span></button>
+          <button type="button" class="filtro-btn" data-filtro="img" aria-pressed="false">Imagens <span class="filtro-qtd">0</span></button>
+          <button type="button" class="filtro-btn" data-filtro="pdf" aria-pressed="false">PDF <span class="filtro-qtd">0</span></button>
+          <button type="button" class="filtro-btn" data-filtro="doc" aria-pressed="false">Documentos <span class="filtro-qtd">0</span></button>
+          <button type="button" class="filtro-btn" data-filtro="sheet" aria-pressed="false">Planilhas <span class="filtro-qtd">0</span></button>
+          <button type="button" class="filtro-btn" data-filtro="slide" aria-pressed="false">Apresentações <span class="filtro-qtd">0</span></button>
+          <button type="button" class="filtro-btn" data-filtro="zip" aria-pressed="false">Compactados <span class="filtro-qtd">0</span></button>
         </div>
 
-        <div class="vista-toggle" role="group" aria-label="Modo de visualização">
-          <button id="vista-grade" type="button" class="vista-btn" aria-pressed="true" aria-label="Visualização em grade" title="Grade">
+        <div class="toolbar-direita">
+          <div class="campo-busca">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="3" width="7" height="7" rx="1"/>
-              <rect x="14" y="3" width="7" height="7" rx="1"/>
-              <rect x="3" y="14" width="7" height="7" rx="1"/>
-              <rect x="14" y="14" width="7" height="7" rx="1"/>
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
             </svg>
-          </button>
-          <button id="vista-lista" type="button" class="vista-btn" aria-pressed="false" aria-label="Visualização em lista" title="Lista">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="8" y1="6" x2="21" y2="6"/>
-              <line x1="8" y1="12" x2="21" y2="12"/>
-              <line x1="8" y1="18" x2="21" y2="18"/>
-              <circle cx="4" cy="6" r="1"/>
-              <circle cx="4" cy="12" r="1"/>
-              <circle cx="4" cy="18" r="1"/>
-            </svg>
-          </button>
+            <input id="busca" type="search" placeholder="Buscar documento..." aria-label="Buscar documento" autocomplete="off">
+            <span id="busca-atalho" class="busca-atalho" aria-hidden="true">/</span>
+            <button id="busca-limpar" type="button" class="busca-limpar" aria-label="Limpar busca" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="vista-toggle" role="group" aria-label="Modo de visualização">
+            <button id="vista-grade" type="button" class="vista-btn" aria-pressed="true" aria-label="Visualização em grade" title="Grade">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1"/>
+                <rect x="14" y="3" width="7" height="7" rx="1"/>
+                <rect x="3" y="14" width="7" height="7" rx="1"/>
+                <rect x="14" y="14" width="7" height="7" rx="1"/>
+              </svg>
+            </button>
+            <button id="vista-lista" type="button" class="vista-btn" aria-pressed="false" aria-label="Visualização em lista" title="Lista">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="8" y1="6" x2="21" y2="6"/>
+                <line x1="8" y1="12" x2="21" y2="12"/>
+                <line x1="8" y1="18" x2="21" y2="18"/>
+                <circle cx="4" cy="6" r="1"/>
+                <circle cx="4" cy="12" r="1"/>
+                <circle cx="4" cy="18" r="1"/>
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
-    </div>
 
-    <p id="resultado-meta" class="resultado-meta" role="status" hidden></p>
+      <p id="resultado-meta" class="resultado-meta" role="status" hidden></p>
 
-    <ul id="grade" class="grade">
-      {%- for f in site.static_files -%}
-      {%- if f.path contains '/documentos/' -%}
-        {%- assign tipo = f.extname | remove: '.' | downcase -%}
-        {%- assign nome_exibicao = f.basename | replace: '_', ' ' -%}
-        {%- assign cat = 'doc' -%}
-        {%- assign cat_rotulo = 'Documento' -%}
-        {%- assign eh_imagem = false -%}
-        {%- assign eh_texto = false -%}
-        {%- if tipo == 'jpg' or tipo == 'jpeg' or tipo == 'png' or tipo == 'webp' or tipo == 'gif' or tipo == 'svg' or tipo == 'avif' -%}
-          {%- assign cat = 'img' -%}
-          {%- assign cat_rotulo = 'Imagem' -%}
-          {%- assign eh_imagem = true -%}
-        {%- elsif tipo == 'pdf' -%}
-          {%- assign cat = 'pdf' -%}
-          {%- assign cat_rotulo = 'PDF' -%}
-        {%- elsif tipo == 'xls' or tipo == 'xlsx' or tipo == 'csv' or tipo == 'ods' -%}
-          {%- assign cat = 'sheet' -%}
-          {%- assign cat_rotulo = 'Planilha' -%}
-        {%- elsif tipo == 'ppt' or tipo == 'pptx' or tipo == 'odp' -%}
-          {%- assign cat = 'slide' -%}
-          {%- assign cat_rotulo = 'Apresentação' -%}
-        {%- elsif tipo == 'zip' or tipo == 'rar' or tipo == '7z' or tipo == 'tar' or tipo == 'gz' -%}
-          {%- assign cat = 'zip' -%}
-          {%- assign cat_rotulo = 'Compactado' -%}
-        {%- elsif tipo == 'txt' or tipo == 'md' or tipo == 'log' -%}
-          {%- assign cat = 'doc' -%}
-          {%- assign cat_rotulo = 'Texto' -%}
-          {%- assign eh_texto = true -%}
-        {%- endif -%}
-      <li data-cat="{{ cat }}" data-tipo="{{ tipo | escape }}" data-nome="{{ nome_exibicao | escape }}" data-arquivo="{{ f.name | escape }}" data-busca="{{ nome_exibicao | escape }} {{ tipo | escape }} {{ cat_rotulo | escape }}">
-        <article class="card" data-cat="{{ cat }}">
-          <a class="folha" data-tipo="{{ tipo | escape }}" href="{{ f.path | relative_url }}">
-            <div class="card-preview{% if eh_imagem %} is-img{% endif %}">
-              {%- if eh_imagem -%}
-              <img src="{{ f.path | relative_url }}" alt="{{ nome_exibicao | escape }}" loading="lazy" decoding="async">
-              {%- else -%}
-              <div class="preview-doc" aria-hidden="true">
-                <span class="preview-sheet-wrap">
-                  {%- if cat == 'pdf' -%}
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15h1.5a1.5 1.5 0 0 0 0-3H9v5"/><path d="M14 12v5h1a2 2 0 0 0 0-4"/></svg>
-                  {%- elsif cat == 'sheet' -%}
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/></svg>
-                  {%- elsif cat == 'slide' -%}
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-                  {%- elsif cat == 'zip' -%}
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
-                  {%- else -%}
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
-                  {%- endif -%}
-                </span>
-                <span class="preview-ext-label">{{ tipo | upcase | escape }}</span>
-              </div>
-              {%- endif -%}
-            </div>
-            <div class="card-body">
-              <div class="card-topo">
-                <span class="badge">{{ tipo | upcase | escape }}</span>
-                <span class="card-cat">{{ cat_rotulo }}</span>
-              </div>
-              <span class="nome">{{ nome_exibicao | escape }}</span>
-            </div>
-          </a>
-          <div class="card-footer">
-            {%- if eh_imagem or eh_texto -%}
-            <button type="button" class="card-acao-texto" data-preview="1">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-              <span>Visualizar</span>
-            </button>
+      <ul id="grade" class="grade">
+        {%- for f in site.static_files -%}
+        {%- if f.path contains '/documentos/' -%}
+          {%- assign primeiro = f.name | slice: 0 -%}
+          {%- unless primeiro == '.' -%}
+            {%- assign rel = f.path | remove_first: '/documentos/' -%}
+            {%- assign partes = rel | split: '/' -%}
+            {%- if partes.size > 1 -%}
+              {%- assign pasta = partes | first -%}
             {%- else -%}
-            <a class="card-acao-texto" href="{{ f.path | relative_url }}">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-              <span>Abrir</span>
-            </a>
+              {%- assign pasta = '' -%}
             {%- endif -%}
-            <div class="card-botoes">
-              <a class="mini-btn" href="{{ f.path | relative_url }}" download="{{ f.name | escape }}" aria-label="Baixar {{ nome_exibicao | escape }}" title="Baixar">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                  <polyline points="7 10 12 15 17 10"/>
-                  <line x1="12" y1="15" x2="12" y2="3"/>
-                </svg>
+            {%- assign tipo = f.extname | remove: '.' | downcase -%}
+            {%- assign nome_exibicao = f.basename | replace: '_', ' ' -%}
+            {%- assign cat = 'doc' -%}
+            {%- assign cat_rotulo = 'Documento' -%}
+            {%- assign eh_imagem = false -%}
+            {%- assign eh_texto = false -%}
+            {%- if tipo == 'jpg' or tipo == 'jpeg' or tipo == 'png' or tipo == 'webp' or tipo == 'gif' or tipo == 'svg' or tipo == 'avif' -%}
+              {%- assign cat = 'img' -%}
+              {%- assign cat_rotulo = 'Imagem' -%}
+              {%- assign eh_imagem = true -%}
+            {%- elsif tipo == 'pdf' -%}
+              {%- assign cat = 'pdf' -%}
+              {%- assign cat_rotulo = 'PDF' -%}
+            {%- elsif tipo == 'xls' or tipo == 'xlsx' or tipo == 'csv' or tipo == 'ods' -%}
+              {%- assign cat = 'sheet' -%}
+              {%- assign cat_rotulo = 'Planilha' -%}
+            {%- elsif tipo == 'ppt' or tipo == 'pptx' or tipo == 'odp' -%}
+              {%- assign cat = 'slide' -%}
+              {%- assign cat_rotulo = 'Apresentação' -%}
+            {%- elsif tipo == 'zip' or tipo == 'rar' or tipo == '7z' or tipo == 'tar' or tipo == 'gz' -%}
+              {%- assign cat = 'zip' -%}
+              {%- assign cat_rotulo = 'Compactado' -%}
+            {%- elsif tipo == 'txt' or tipo == 'md' or tipo == 'log' -%}
+              {%- assign cat = 'doc' -%}
+              {%- assign cat_rotulo = 'Texto' -%}
+              {%- assign eh_texto = true -%}
+            {%- endif -%}
+        <li data-pasta="{{ pasta | escape }}" data-cat="{{ cat }}" data-tipo="{{ tipo | escape }}" data-nome="{{ nome_exibicao | escape }}" data-arquivo="{{ f.name | escape }}" data-busca="{{ nome_exibicao | escape }} {{ tipo | escape }} {{ cat_rotulo | escape }} {{ pasta | escape }}">
+          <article class="card" data-cat="{{ cat }}">
+            <a class="folha" data-tipo="{{ tipo | escape }}" href="{{ f.path | relative_url }}">
+              <div class="card-preview{% if eh_imagem %} is-img{% endif %}">
+                {%- if eh_imagem -%}
+                <img src="{{ f.path | relative_url }}" alt="{{ nome_exibicao | escape }}" loading="lazy" decoding="async">
+                {%- else -%}
+                <div class="preview-doc" aria-hidden="true">
+                  <span class="preview-sheet-wrap">
+                    {%- if cat == 'pdf' -%}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15h1.5a1.5 1.5 0 0 0 0-3H9v5"/><path d="M14 12v5h1a2 2 0 0 0 0-4"/></svg>
+                    {%- elsif cat == 'sheet' -%}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="9" x2="9" y2="21"/></svg>
+                    {%- elsif cat == 'slide' -%}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                    {%- elsif cat == 'zip' -%}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+                    {%- else -%}
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+                    {%- endif -%}
+                  </span>
+                  <span class="preview-ext-label">{{ tipo | upcase | escape }}</span>
+                </div>
+                {%- endif -%}
+              </div>
+              <div class="card-body">
+                <div class="card-topo">
+                  <span class="badge">{{ tipo | upcase | escape }}</span>
+                  <span class="card-cat">{{ cat_rotulo }}</span>
+                  {% if pasta != '' %}<span class="badge-pasta" data-pasta-tag><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>{{ pasta | escape }}</span>{% endif %}
+                </div>
+                <span class="nome">{{ nome_exibicao | escape }}</span>
+              </div>
+            </a>
+            <div class="card-footer">
+              {%- if eh_imagem or eh_texto -%}
+              <button type="button" class="card-acao-texto" data-preview="1">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span>Visualizar</span>
+              </button>
+              {%- else -%}
+              <a class="card-acao-texto" href="{{ f.path | relative_url }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                <span>Abrir</span>
               </a>
-              <a class="mini-btn" href="{{ f.path | relative_url }}" target="_blank" rel="noopener noreferrer" aria-label="Abrir {{ nome_exibicao | escape }} em nova aba" title="Abrir em nova aba">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-                  <polyline points="15 3 21 3 21 9"/>
-                  <line x1="10" y1="14" x2="21" y2="3"/>
-                </svg>
-              </a>
+              {%- endif -%}
+              <div class="card-botoes">
+                <a class="mini-btn" href="{{ f.path | relative_url }}" download="{{ f.name | escape }}" aria-label="Baixar {{ nome_exibicao | escape }}" title="Baixar">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" y1="15" x2="12" y2="3"/>
+                  </svg>
+                </a>
+                <a class="mini-btn" href="{{ f.path | relative_url }}" target="_blank" rel="noopener noreferrer" aria-label="Abrir {{ nome_exibicao | escape }} em nova aba" title="Abrir em nova aba">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                    <polyline points="15 3 21 3 21 9"/>
+                    <line x1="10" y1="14" x2="21" y2="3"/>
+                  </svg>
+                </a>
+              </div>
             </div>
-          </div>
-        </article>
-      </li>
-      {%- endif -%}
-      {%- endfor %}
-    </ul>
+          </article>
+        </li>
+          {%- endunless -%}
+        {%- endif -%}
+        {%- endfor %}
+      </ul>
 
-    <div id="vazio" class="vazio" role="status" hidden>
-      <span class="vazio-icone" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="11" cy="11" r="8"/>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-        </svg>
-      </span>
-      <h3>Nenhum documento encontrado</h3>
-      <p>Tente buscar por outro termo ou remova o filtro selecionado.</p>
-      <button id="limpar-filtros" type="button" class="botao leve">Limpar filtros</button>
-    </div>
-    {% endif %}
+      <div id="vazio" class="vazio" role="status" hidden>
+        <span class="vazio-icone" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+          </svg>
+        </span>
+        <h3 id="vazio-titulo">Nenhum documento encontrado</h3>
+        <p id="vazio-texto">Tente buscar por outro termo ou remova o filtro selecionado.</p>
+        <button id="limpar-filtros" type="button" class="botao leve">Limpar filtros</button>
+        <a id="vazio-enviar" class="botao" href="{{ '/enviar/' | relative_url }}" hidden>Enviar arquivos</a>
+      </div>
+    </section>
   </main>
 
   <footer class="rodape">
