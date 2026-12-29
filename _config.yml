@@ -3,3 +3,6 @@ title: "Manoel Jaderson"
 description: "Bem-vindo! Aqui você encontra meus documentos para ler e baixar."
 lang: pt-BR
 exclude: [README.md]
+
+# Usado pela área de envio
+repositorio: manoeljaderson/meu-site

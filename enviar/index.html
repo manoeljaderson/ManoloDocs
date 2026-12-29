@@ -1,0 +1,47 @@
+---
+---
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Área de envio | {{ site.title | escape }}</title>
+<link rel="stylesheet" href="{{ '/estilo.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+<script src="{{ '/enviar/enviar.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+</head>
+<body data-repo="{{ site.repositorio | escape }}">
+<header class="topo topo-menor">
+<div class="largura estreita">
+<h1>Área de envio</h1>
+<p><a href="{{ '/' | relative_url }}">Voltar ao site</a></p>
+</div>
+</header>
+<main class="largura estreita">
+<p id="msg" class="msg" role="status" hidden></p>
+<noscript><p>Esta página precisa de JavaScript.</p></noscript>
+
+<form id="entrar" hidden>
+<h2>Entrar</h2>
+<p>Use sua chave de acesso do GitHub. Ela vai direto para o GitHub e some ao fechar ou recarregar esta página.</p>
+<input class="fora" type="text" name="username" autocomplete="username" value="{{ site.repositorio | escape }}" readonly tabindex="-1" aria-hidden="true">
+<label for="chave">Chave de acesso</label>
+<input id="chave" name="password" type="password" autocomplete="current-password" required spellcheck="false">
+<button class="botao">Entrar</button>
+<p><a href="https://github.com/settings/personal-access-tokens/new?name=Site%20-%20envio%20de%20documentos&amp;expires_in=90&amp;contents=write" target="_blank" rel="noopener noreferrer">Criar uma chave no GitHub</a></p>
+</form>
+
+<div id="painel" hidden>
+<div class="barra"><h2>Enviar documentos</h2><button id="sair" type="button" class="botao leve">Sair</button></div>
+<label id="solta" class="solta"><strong>Escolha os arquivos ou arraste até aqui</strong><span>PDF, Word, Excel, PowerPoint, texto, imagem ou ZIP, até 25 MB cada</span><input id="arquivos" type="file" multiple></label>
+<ul id="fila" class="linhas"></ul>
+<label class="aceite"><input id="aceite" type="checkbox"> <span>Confirmo que estes arquivos podem ser vistos por qualquer pessoa.</span></label>
+<button id="enviar" type="button" class="botao" disabled>Publicar</button>
+<h2 class="separa">Publicados</h2>
+<ul id="lista" class="linhas"></ul>
+</div>
+</main>
+</body>
+</html>

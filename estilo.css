@@ -30,3 +30,31 @@ input{font:inherit;color:inherit;background:var(--folha);border:1px solid var(--
 input::placeholder{color:var(--suave);opacity:1}
 @media(max-width:34rem){input{width:100%}.folha{min-height:0;gap:1rem}}
 @media(prefers-reduced-motion:reduce){.folha{transition:none}.folha:hover{transform:none}}
+.rodape{padding-bottom:3rem}
+.rodape a,main p a{color:var(--azul)}
+.topo-menor{padding:clamp(2rem,5vw,3.5rem) 0}
+.topo-menor h1{font-size:clamp(2.25rem,6vw,3.75rem);margin-bottom:.75rem}
+.topo a{color:#fff}
+.estreita{max-width:42rem}
+#entrar{display:grid;gap:.9rem;justify-items:start}
+#entrar p{margin:0}
+#entrar input{width:100%}
+label{font-weight:600}
+.fora{position:absolute;left:-999rem;width:1px!important}
+.botao{font:inherit;font-weight:700;color:#fff;background:#1f3fd1;border:1px solid transparent;border-radius:.6rem;padding:.65rem 1.4rem;cursor:pointer}
+.botao:hover{background:#1833ad}
+.botao:disabled{opacity:.5;cursor:not-allowed}
+.botao.leve{color:var(--texto);background:transparent;border-color:var(--suave);padding:.35rem .9rem;font-weight:600}
+.botao.leve:hover{background:var(--borda)}
+.solta{display:grid;gap:.4rem;padding:2rem 1.5rem;background:var(--folha);border:2px dashed var(--suave);border-radius:.6rem;cursor:pointer}
+.solta.ativa,.solta:hover{border-color:var(--azul)}
+.solta span{font-weight:400;color:var(--suave)}
+.solta input{width:100%;border:0;padding:.5rem 0 0;background:none}
+.linhas{list-style:none;margin:1rem 0;padding:0}
+.linhas li{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.75rem 0;border-bottom:1px solid var(--borda);overflow-wrap:anywhere}
+.linhas small{display:block;color:var(--laranja)}
+.aceite{display:flex;gap:.7rem;align-items:flex-start;margin:1.25rem 0;font-weight:400}
+.aceite input{width:1.2rem;height:1.2rem;margin:.2rem 0 0;flex:none}
+.separa{margin-top:3rem}
+.msg{margin:0 0 1.5rem;padding:.9rem 1.1rem;background:var(--folha);border:1px solid var(--verde);border-radius:.6rem;overflow-wrap:anywhere}
+.msg.erro{border-color:var(--vermelho)}

@@ -36,6 +36,7 @@
 </ul>
 <p id="vazio" class="aviso" role="status" hidden>Nenhum documento com esse nome.</p>{% endif %}
 </main>
+<footer class="largura rodape"><a href="{{ '/enviar/' | relative_url }}">Área de envio</a></footer>
 {% if total > 5 %}<script>
 const busca = document.getElementById('busca'), itens = [...document.querySelectorAll('.grade li')];
 const limpa = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
