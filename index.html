@@ -73,6 +73,14 @@
       <div class="hero-texto">
         <h1>{{ site.title | escape }}</h1>
         <p class="hero-desc">{{ site.description | escape }}</p>
+        <form id="codigo-form" class="codigo-form" data-base="{{ '/' | relative_url }}">
+          <label for="codigo">Tem um código? Digite para baixar</label>
+          <div class="codigo-linha">
+            <input id="codigo" type="text" placeholder="123" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" aria-describedby="codigo-msg" required>
+            <button id="codigo-ir" class="botao" type="submit">Baixar</button>
+          </div>
+          <p id="codigo-msg" class="codigo-msg" role="status" hidden></p>
+        </form>
       </div>
       {% if total > 0 %}
       <div class="hero-stats" aria-label="Resumo da biblioteca">

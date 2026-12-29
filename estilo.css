@@ -1801,3 +1801,24 @@ label {
 .atalho .botao { font-size: 1.25rem; padding: 1rem 2.2rem; }
 .atalho .botao:focus-visible { outline: 4px solid var(--focus); outline-offset: 4px; }
 .atalho-site { color: var(--ink-muted); }
+
+/* Campo de código da página inicial */
+.hero-texto { min-width: 0; }
+.codigo-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; margin-top: 1.4rem; max-width: 26rem; }
+.codigo-linha { display: flex; gap: 0.6rem; }
+.codigo-linha input {
+  width: 0;
+  flex: 1;
+  min-width: 0;
+  padding: 0.75rem 1rem;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+.codigo-linha input::placeholder { color: var(--ink-subtle); font-weight: 400; }
+.codigo-linha input:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.codigo-msg { margin: 0; color: var(--err); font-weight: 600; font-size: 0.92rem; }

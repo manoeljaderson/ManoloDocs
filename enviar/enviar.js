@@ -358,7 +358,7 @@ function desenharLinks() {
   $('link-arquivo').replaceChildren(vazio, ...[...publicados.keys()].map(n => new Option(`${nomeDe(n)} (${pastaDe(n)})`, n)));
   $('link-arquivo').value = publicados.has(escolhido) ? escolhido : '';
   const curto = nomeCurto($('link-nome').value);
-  $('link-previa').textContent = curto ? urlCurta(curto) : 'Use letras, números e hífen. Quanto menor, mais fácil de digitar na TV.';
+  $('link-previa').textContent = curto ? urlCurta(curto) : 'Pode ser só números, como 123. O cliente digita esse código na página inicial.';
   $('link-criar').disabled = $('link-arquivo').disabled = $('link-nome').disabled = ocupado || !publicados.size;
   $('links-qtd').textContent = String(links.size);
   $('links').replaceChildren(...[...links].map(([nome, l]) => {
@@ -402,7 +402,7 @@ async function criarLink(ev) {
   ev.preventDefault();
   const arquivo = $('link-arquivo').value, curto = nomeCurto($('link-nome').value);
   if (ocupado || !publicados.has(arquivo)) return;
-  if (curto.length < 2) return avisarLink('Use pelo menos 2 letras ou números no nome curto.', true);
+  if (curto.length < 2) return avisarLink('Use pelo menos 2 letras ou números no código.', true);
   if (RESERVADOS.includes(curto)) return avisarLink(`O nome "${curto}" já é usado pelo site. Escolha outro.`, true);
   const antigo = links.get(curto);
   if (antigo && antigo.arquivo === arquivo) return avisarLink('Este link já existe. Use o botão Copiar link.');

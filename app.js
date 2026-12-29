@@ -314,3 +314,46 @@
 
   filtrar();
 })();
+
+/* ------------------------------------------------------------------------
+   Campo de código da página inicial: leva ao link curto correspondente
+   ------------------------------------------------------------------------ */
+(function () {
+  var form = document.getElementById('codigo-form');
+  if (!form) return;
+  var campo = document.getElementById('codigo');
+  var botao = document.getElementById('codigo-ir');
+  var msg = document.getElementById('codigo-msg');
+
+  function avisar(texto) {
+    msg.textContent = texto;
+    msg.hidden = !texto;
+    campo.setAttribute('aria-invalid', String(Boolean(texto)));
+  }
+
+  campo.addEventListener('input', function () { avisar(''); });
+
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var codigo = campo.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (!codigo) return avisar('Digite o código que você recebeu.');
+    var url = form.dataset.base + codigo;
+    avisar('');
+    botao.disabled = true;
+    fetch(url, { cache: 'no-store' })
+      .then(function (r) {
+        if (r.status === 404) return '';
+        if (!r.ok) throw new Error('erro');
+        return r.text();
+      })
+      .then(function (html) {
+        // Só segue para páginas de link curto, não para outras partes do site.
+        var pagina = new DOMParser().parseFromString(html, 'text/html');
+        if (pagina.body.dataset.arquivo) location.href = url;
+        else { avisar('Código não encontrado. Confira e tente de novo.'); campo.focus(); }
+      })
+      .catch(function () { avisar('Não foi possível verificar o código. Confira sua internet e tente de novo.'); })
+      .then(function () { botao.disabled = false; });
+  });
+})();
