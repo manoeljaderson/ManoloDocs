@@ -1,5 +1,7 @@
 ---
 ---
+{%- assign total = 0 -%}
+{%- for f in site.static_files -%}{%- if f.path contains '/documentos/' -%}{%- assign total = total | plus: 1 -%}{%- endif -%}{%- endfor -%}
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -7,27 +9,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ site.title | escape }}</title>
 <meta name="description" content="{{ site.description | escape }}">
-<link rel="stylesheet" href="{{ '/estilo.css' | relative_url }}">
+<meta name="theme-color" content="#1f3fd1">
+<link rel="preload" href="{{ '/fontes/bricolage.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ '/estilo.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 </head>
 <body>
-<main>
-<header>
+<header class="topo">
+<div class="largura">
 <h1>{{ site.title | escape }}</h1>
 <p>{{ site.description | escape }}</p>
+</div>
 </header>
-<section>
-<h2>Documentos</h2>
-<ul>
-{%- assign total = 0 -%}
+<main class="largura">
+<div class="barra">
+<h2>Documentos{% if total > 0 %} <span class="total">{{ total }}</span>{% endif %}</h2>
+{% if total > 5 %}<input id="busca" type="search" placeholder="Buscar documento" aria-label="Buscar documento" hidden>{% endif %}
+</div>
+{% if total == 0 %}<p class="aviso">Nenhum documento publicado ainda.</p>{% else %}
+<ul class="grade">
 {%- for f in site.static_files -%}
 {%- if f.path contains '/documentos/' -%}
-{%- assign total = total | plus: 1 %}
-<li><a href="{{ f.path | relative_url }}"><span>{{ f.basename | replace: '_', ' ' | escape }}</span><small>{{ f.extname | remove: '.' | upcase }}</small></a></li>
+{%- assign tipo = f.extname | remove: '.' | downcase %}
+<li><a class="folha" data-tipo="{{ tipo | escape }}" href="{{ f.path | relative_url }}"><span class="tipo">{{ tipo | upcase | escape }}</span><span class="nome">{{ f.basename | replace: '_', ' ' | escape }}</span></a></li>
 {%- endif -%}
 {%- endfor %}
 </ul>
-{% if total == 0 %}<p>Nenhum documento publicado ainda.</p>{% endif %}
-</section>
+<p id="vazio" class="aviso" role="status" hidden>Nenhum documento com esse nome.</p>{% endif %}
 </main>
+{% if total > 5 %}<script>
+const busca = document.getElementById('busca'), itens = [...document.querySelectorAll('.grade li')];
+const limpa = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+busca.hidden = false;
+busca.addEventListener('input', () => {
+  const q = limpa(busca.value.trim());
+  let n = 0;
+  for (const li of itens) { li.hidden = !limpa(li.textContent).includes(q); if (!li.hidden) n++; }
+  document.getElementById('vazio').hidden = n > 0;
+});
+</script>{% endif %}
 </body>
 </html>
