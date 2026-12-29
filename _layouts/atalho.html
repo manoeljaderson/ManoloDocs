@@ -1,0 +1,35 @@
+{%- assign caminho = '/documentos/' | append: page.arquivo -%}
+{%- assign f = site.static_files | where: 'path', caminho | first -%}
+{%- assign nome = f.basename | replace: '_', ' ' -%}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% if f %}{{ nome | escape }}{% else %}Arquivo indisponível{% endif %} | {{ site.title | escape }}</title>
+  {%- if f %}
+  <meta property="og:title" content="{{ nome | escape }}">
+  <meta property="og:description" content="Toque para baixar.">
+  <meta http-equiv="refresh" content="2;url={{ f.path | relative_url | escape }}">
+  {%- endif %}
+  <link rel="icon" href="{{ '/favicon.svg' | relative_url }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ '/estilo.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  <script src="{{ '/tema.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+</head>
+<body class="atalho" data-arquivo="{{ page.arquivo | escape }}">
+  <main class="estreita">
+    <section class="painel-card">
+      {%- if f %}
+      <h1>{{ nome | escape }}</h1>
+      <p>O arquivo abre sozinho em 2 segundos. Se não abrir, use o botão.</p>
+      <a class="botao" href="{{ f.path | relative_url }}" download="{{ f.name | escape }}" autofocus>Baixar {{ f.extname | remove: '.' | upcase | escape }}</a>
+      {%- else %}
+      <h1>Arquivo indisponível</h1>
+      <p>Este arquivo não está mais no site. Peça um link novo a quem enviou.</p>
+      {%- endif %}
+      <a class="atalho-site" href="{{ '/' | relative_url }}">Ver todos os documentos</a>
+    </section>
+  </main>
+</body>
+</html>

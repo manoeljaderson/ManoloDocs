@@ -12,7 +12,7 @@ const pastaEscolhida = () => (opcoesPasta.find(o => o.checked) || {}).value || '
 const codificar = rel => rel.split('/').map(encodeURIComponent).join('/');
 const nomeDe = rel => rel.split('/').pop();
 const pastaDe = rel => rel.split('/').slice(0, -1).join('/') || 'Sem pasta';
-let fila = [], publicados = new Map(), ocupado = false;
+let fila = [], publicados = new Map(), links = new Map(), ocupado = false;
 
 function avisar(texto, erro = false) {
   $('msg').textContent = texto;
@@ -163,6 +163,7 @@ function desenhar() {
   $('falta').textContent = falta || `Vai para a pasta ${pasta} e ficará público.`;
   $('enviar').disabled = ocupado || Boolean(falta);
   for (const o of opcoesPasta) o.disabled = ocupado;
+  desenharLinks();
   $('arquivos').disabled = $('sair').disabled = $('aceite').disabled = ocupado;
 }
 
@@ -173,6 +174,7 @@ async function carregar() {
     return itens.filter(i => i.type === 'file' && !i.name.startsWith('.')).map(i => [pasta ? `${pasta}/${i.name}` : i.name, i.sha]);
   };
   publicados = new Map((await Promise.all([...PASTAS, ''].map(listar))).flat());
+  await carregarLinks();
 }
 
 function adicionar(arquivos) {
@@ -315,13 +317,127 @@ async function apagar(nome) {
     await api(caminhoDe(nome), { method: 'DELETE', body: JSON.stringify({ message: `Remove ${nome}`, sha: publicados.get(nome) }) });
     publicados.delete(nome);
     acompanhar(nome, '');
+    for (const [curto, l] of links) if (l.arquivo === nome) await removerLink(curto);
     avisar(`${nomeDe(nome)} foi apagado. Acompanhe abaixo quando sair do site.`);
-  } catch (e) { avisar(`${nomeDe(nome)} não foi apagado. ${e.message}`, true); }
+  } catch (e) { avisar(publicados.has(nome) ? `${nomeDe(nome)} não foi apagado. ${e.message}` : `${nomeDe(nome)} foi apagado, mas o link curto dele não. ${e.message}`, true); }
+  ocupado = false; desenhar();
+}
+
+// Links curtos: cada um é um arquivo em "_links" que aponta para um documento.
+const RESERVADOS = ['index', '404', 'enviar', 'documentos', 'fontes'];
+const urlCurta = curto => new URL(`../${curto}`, location.href.split(/[?#]/)[0]).href;
+const caminhoLink = curto => `/contents/_links/${curto}.md`;
+
+function avisarLink(texto, erro = false) {
+  $('link-msg').textContent = texto;
+  $('link-msg').classList.toggle('erro', erro);
+  $('link-msg').hidden = !texto;
+}
+
+function nomeCurto(texto) {
+  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-').slice(0, 30).replace(/^-+|-+$/g, '');
+}
+
+async function carregarLinks() {
+  let itens = [];
+  try { itens = await api('/contents/_links'); } catch (e) { if (e.status !== 404) throw e; }
+  const lidos = await Promise.all(itens.filter(i => i.type === 'file' && /^[a-z0-9-]+\.md$/.test(i.name)).map(async i => {
+    const { content, sha } = await api(`/contents/_links/${i.name}`);
+    const texto = new TextDecoder().decode(Uint8Array.from(atob(content.replace(/\s/g, '')), c => c.charCodeAt(0)));
+    let arquivo = '';
+    try { arquivo = JSON.parse(texto.match(/^arquivo: (.*)$/m)[1]); } catch { /* editado à mão */ }
+    return [i.name.slice(0, -3), { arquivo, sha, estado: 'pronto' }];
+  }));
+  links = new Map(lidos);
+}
+
+function desenharLinks() {
+  const escolhido = $('link-arquivo').value;
+  const vazio = new Option(publicados.size ? 'Escolha o arquivo' : 'Publique um arquivo primeiro', '');
+  $('link-arquivo').replaceChildren(vazio, ...[...publicados.keys()].map(n => new Option(`${nomeDe(n)} (${pastaDe(n)})`, n)));
+  $('link-arquivo').value = publicados.has(escolhido) ? escolhido : '';
+  const curto = nomeCurto($('link-nome').value);
+  $('link-previa').textContent = curto ? urlCurta(curto) : 'Use letras, números e hífen. Quanto menor, mais fácil de digitar na TV.';
+  $('link-criar').disabled = $('link-arquivo').disabled = $('link-nome').disabled = ocupado || !publicados.size;
+  $('links-qtd').textContent = String(links.size);
+  $('links').replaceChildren(...[...links].map(([nome, l]) => {
+    const estado = { publicando: ' · Publicando, espere um pouco...', demorou: ' · Está demorando mais que o normal' }[l.estado] || '';
+    const existe = publicados.has(l.arquivo);
+    const li = linha(l.arquivo || 'arquivo', existe ? `${urlCurta(nome)}${estado}` : `${urlCurta(nome)} · O arquivo não existe mais`, 'Apagar', () => apagarLink(nome), { perigo: true, aviso: !existe || l.estado === 'demorou' });
+    li.querySelector('.linha-nome').textContent = `${nome} → ${nomeDe(l.arquivo)}`;
+    li.querySelector('button').setAttribute('aria-label', `Apagar link ${nome}`);
+    if (existe && l.estado !== 'publicando') {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'botao leve pequeno'; b.textContent = 'Copiar link';
+      b.setAttribute('aria-label', `Copiar link ${nome}`);
+      b.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(urlCurta(nome)); b.textContent = 'Copiado'; }
+        catch { prompt('Copie o link:', urlCurta(nome)); }
+      });
+      li.querySelector('.linha-acoes').prepend(b);
+    }
+    return li;
+  }));
+}
+
+async function esperarLink(curto, l) {
+  const limite = Date.now() + 5 * 60000;
+  while (links.get(curto) === l && l.estado === 'publicando') {
+    await new Promise(ok => setTimeout(ok, 6000));
+    try {
+      const r = await fetch(`${urlCurta(curto)}?t=${Date.now()}`, { cache: 'no-store' });
+      const pagina = r.ok && new DOMParser().parseFromString(await r.text(), 'text/html');
+      // Só fica pronto quando a página aponta para o arquivo certo e ele já está no site.
+      if (pagina && pagina.body.dataset.arquivo === l.arquivo && pagina.querySelector('a[download]')) l.estado = 'pronto';
+    } catch { /* falha passageira: tenta na próxima volta */ }
+    if (l.estado === 'publicando' && Date.now() > limite) l.estado = 'demorou';
+  }
+  if (links.get(curto) !== l) return;
+  if (l.estado === 'pronto') avisarLink(`O link ${curto} já está funcionando.`);
+  desenharLinks();
+}
+
+async function criarLink(ev) {
+  ev.preventDefault();
+  const arquivo = $('link-arquivo').value, curto = nomeCurto($('link-nome').value);
+  if (ocupado || !publicados.has(arquivo)) return;
+  if (curto.length < 2) return avisarLink('Use pelo menos 2 letras ou números no nome curto.', true);
+  if (RESERVADOS.includes(curto)) return avisarLink(`O nome "${curto}" já é usado pelo site. Escolha outro.`, true);
+  const antigo = links.get(curto);
+  if (antigo && antigo.arquivo === arquivo) return avisarLink('Este link já existe. Use o botão Copiar link.');
+  if (antigo && !confirm(`O link "${curto}" já abre ${nomeDe(antigo.arquivo) || 'outro arquivo'}.\n\nMudar para ${nomeDe(arquivo)}?`)) return;
+  ocupado = true; desenhar(); avisarLink('Criando o link...');
+  try {
+    const texto = new TextEncoder().encode(`---\narquivo: ${JSON.stringify(arquivo)}\n---\n`);
+    const corpo = { message: `Cria link ${curto}`, content: btoa(String.fromCharCode(...texto)) };
+    if (antigo) corpo.sha = antigo.sha;
+    const r = await api(caminhoLink(curto), { method: 'PUT', body: JSON.stringify(corpo) });
+    const l = { arquivo, sha: r.content.sha, estado: 'publicando' };
+    links.set(curto, l);
+    $('link-nome').value = ''; $('link-arquivo').value = '';
+    avisarLink('Link criado. Aguarde cerca de 1 minuto para ele funcionar.');
+    esperarLink(curto, l);
+  } catch (e) { avisarLink(`O link não foi criado. ${e.message}`, true); }
+  ocupado = false; desenhar();
+}
+
+async function removerLink(curto) {
+  await api(caminhoLink(curto), { method: 'DELETE', body: JSON.stringify({ message: `Remove link ${curto}`, sha: links.get(curto).sha }) });
+  links.delete(curto);
+}
+
+async function apagarLink(curto) {
+  if (ocupado || !confirm(`Apagar o link "${curto}"?\n\nQuem já recebeu este link não vai mais conseguir usar. O arquivo continua no site.`)) return;
+  ocupado = true; desenhar();
+  try { await removerLink(curto); avisarLink(`O link ${curto} foi apagado e para de funcionar em cerca de 1 minuto.`); }
+  catch (e) { avisarLink(`O link não foi apagado. ${e.message}`, true); }
   ocupado = false; desenhar();
 }
 
 function sair() {
-  chave = ''; fila = []; publicados = new Map();
+  chave = ''; fila = []; publicados = new Map(); links = new Map();
+  $('link-nome').value = ''; avisarLink('');
   $('chave').value = ''; $('chave').type = 'password'; $('aceite').checked = false;
   for (const o of opcoesPasta) o.checked = false;
   if ($('toggle-chave')) {
@@ -360,6 +476,8 @@ $('entrar').addEventListener('submit', async ev => {
 });
 $('sair').addEventListener('click', () => { sair(); avisar('Você saiu.'); });
 $('enviar').addEventListener('click', publicar);
+$('link-form').addEventListener('submit', criarLink);
+$('link-nome').addEventListener('input', desenharLinks);
 $('aceite').addEventListener('change', desenhar);
 for (const o of opcoesPasta) o.addEventListener('change', desenhar);
 $('arquivos').accept = TIPOS.map(t => `.${t}`).join(',');

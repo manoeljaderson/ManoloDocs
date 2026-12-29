@@ -162,6 +162,26 @@
         </div>
         <ul id="lista" class="linhas"></ul>
       </section>
+
+      <section class="painel-card">
+        <div class="card-cabecalho">
+          <h2>Links curtos<span id="links-qtd" class="total-pill">0</span></h2>
+        </div>
+        <form id="link-form" class="link-form">
+          <div class="campo-grupo">
+            <label for="link-arquivo">Arquivo</label>
+            <select id="link-arquivo" required></select>
+          </div>
+          <div class="link-prefixo">
+            <label for="link-nome">Nome curto</label>
+            <input id="link-nome" type="text" placeholder="manual" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+            <p id="link-previa" class="link-previa"></p>
+          </div>
+          <button id="link-criar" class="botao" type="submit">Criar link</button>
+        </form>
+        <p id="link-msg" class="msg" role="status" hidden></p>
+        <ul id="links" class="linhas"></ul>
+      </section>
     </div>
   </main>
 

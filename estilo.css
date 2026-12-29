@@ -1767,3 +1767,37 @@ label {
     animation-duration: 2.5s;
   }
 }
+
+/* ==========================================================================
+   Links curtos
+   ========================================================================== */
+.link-form { display: grid; gap: 1rem; margin-top: 1rem; }
+.link-form select,
+.link-prefixo input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.68rem 0.9rem;
+  font: inherit;
+  font-size: 0.95rem;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+.link-form select:focus-visible,
+.link-prefixo input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.link-prefixo { display: grid; gap: 0.35rem; }
+.link-previa { margin: 0; font-size: 0.88rem; color: var(--ink-muted); overflow-wrap: anywhere; }
+.link-form .botao { justify-self: start; }
+
+.atalho { min-height: 100vh; display: grid; align-content: center; }
+.atalho .painel-card { display: grid; gap: 1.1rem; justify-items: center; text-align: center; padding: 2.5rem 1.5rem; }
+.atalho h1 { margin: 0; font-size: clamp(1.6rem, 5vw, 2.4rem); overflow-wrap: anywhere; }
+.atalho p { margin: 0; color: var(--ink-muted); }
+.atalho .botao { font-size: 1.25rem; padding: 1rem 2.2rem; }
+.atalho .botao:focus-visible { outline: 4px solid var(--focus); outline-offset: 4px; }
+.atalho-site { color: var(--ink-muted); }

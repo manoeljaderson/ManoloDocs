@@ -11,3 +11,12 @@ repositorio: manoeljaderson/ManoloDocs
 pastas:
   - TV Smart
   - TV Box
+
+# Links curtos: cada arquivo em "_links" vira um endereço, como /ManoloDocs/manual
+collections:
+  links:
+    output: true
+    permalink: /:name:output_ext
+defaults:
+  - scope: { path: "", type: links }
+    values: { layout: atalho }

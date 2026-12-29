@@ -1,0 +1,31 @@
+---
+permalink: /404.html
+---
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Página não encontrada | {{ site.title | escape }}</title>
+  <script>
+    // Os links curtos usam só minúsculas; corrige quem digitou "Manual" em vez de "manual".
+    (function () {
+      var partes = location.pathname.replace(/\/$/, '').split('/'), nome = partes.pop();
+      if (partes.join('/') === '{{ site.baseurl }}' && nome !== nome.toLowerCase()) location.replace(partes.join('/') + '/' + nome.toLowerCase());
+    })();
+  </script>
+  <link rel="icon" href="{{ '/favicon.svg' | relative_url }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ '/estilo.css' | relative_url }}?v={{ site.time | date: '%s' }}">
+  <script src="{{ '/tema.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+</head>
+<body class="atalho">
+  <main class="estreita">
+    <section class="painel-card">
+      <h1>Página não encontrada</h1>
+      <p>Confira se o endereço foi digitado certo.</p>
+      <a class="botao" href="{{ '/' | relative_url }}">Ver todos os documentos</a>
+    </section>
+  </main>
+</body>
+</html>
