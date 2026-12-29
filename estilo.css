@@ -1706,3 +1706,279 @@ label {
     animation-duration: 2.5s;
   }
 }
+
+/* ==========================================================================
+   Pastas (TV Smart, TV Box e navegação por subpastas)
+   ========================================================================== */
+.secao-pastas {
+  margin-bottom: 2.25rem;
+}
+
+.secao-titulo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.95rem;
+}
+
+.secao-titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--ink-muted);
+}
+
+.pastas-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+
+.pasta-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  padding: 1.15rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+
+.pasta-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.pasta-card:hover .pasta-seta {
+  transform: translateX(3px);
+  color: var(--accent);
+}
+
+.pasta-icone {
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 0.85rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.pasta-icone.is-box {
+  background: var(--c-img-bg);
+  color: var(--c-img);
+}
+
+.pasta-icone svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.pasta-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.pasta-nome {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pasta-qtd {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--ink-subtle);
+}
+
+.pasta-seta {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+  color: var(--ink-subtle);
+  transition: transform 0.18s var(--ease), color 0.18s var(--ease);
+}
+
+/* Breadcrumb quando dentro de uma pasta */
+.breadcrumb-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1.35rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+}
+
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  font-size: 0.94rem;
+  min-width: 0;
+}
+
+.crumb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.55rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--ink-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
+}
+
+.crumb-btn:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.crumb-btn svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.crumb-sep {
+  color: var(--ink-subtle);
+  user-select: none;
+}
+
+.crumb-atual {
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.015em;
+}
+
+.badge-pasta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.16rem 0.48rem;
+  border-radius: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.badge-pasta svg {
+  width: 0.74rem;
+  height: 0.74rem;
+}
+
+/* Seletor de pasta na área de envio (/enviar/) */
+.destino-box {
+  margin-bottom: 1.1rem;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.destino-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.destino-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.destino-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--ink-muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s var(--ease), background-color 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+
+.destino-btn:hover {
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+
+.destino-btn[aria-pressed='true'] {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.destino-btn svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.destino-caminho {
+  font-size: 0.82rem;
+  color: var(--ink-subtle);
+  margin: 0;
+}
+
+.destino-caminho code {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.3rem;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.lista-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pasta-card,
+  .pasta-seta {
+    transition: none;
+  }
+  .pasta-card:hover,
+  .pasta-card:hover .pasta-seta {
+    transform: none;
+  }
+}

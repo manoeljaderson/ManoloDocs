@@ -6,3 +6,8 @@ exclude: [README.md]
 
 # Usado pela área de envio
 repositorio: manoeljaderson/ManoloDocs
+
+# Pastas exibidas na página inicial e na área de envio
+pastas:
+  - TV Smart
+  - TV Box

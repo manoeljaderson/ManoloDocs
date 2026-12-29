@@ -17,7 +17,7 @@
   <script src="{{ '/tema.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
   <script src="{{ '/enviar/enviar.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
 </head>
-<body data-repo="{{ site.repositorio | escape }}">
+<body data-repo="{{ site.repositorio | escape }}" data-pastas="{{ site.pastas | join: '|' | escape }}">
   <header class="nav">
     <div class="largura nav-inner">
       <a class="marca" href="{{ '/' | relative_url }}">
@@ -112,6 +112,12 @@
           <button id="sair" type="button" class="botao leve pequeno">Sair</button>
         </div>
 
+        <div class="destino-box">
+          <span class="destino-label">Pasta de destino</span>
+          <div id="destino-opcoes" class="destino-opcoes" role="group" aria-label="Escolher pasta de destino"></div>
+          <p class="destino-caminho">Os arquivos serão enviados para <code id="destino-caminho">documentos/</code></p>
+        </div>
+
         <label id="solta" class="solta">
           <span class="solta-icone" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -150,6 +156,7 @@
       <section class="painel-card">
         <div class="card-cabecalho">
           <h2>Publicados<span id="publicados-qtd" class="total-pill">0</span></h2>
+          <div id="lista-filtros" class="lista-filtros" role="group" aria-label="Filtrar publicados por pasta"></div>
         </div>
         <ul id="lista" class="linhas"></ul>
       </section>
