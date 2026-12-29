@@ -1,0 +1,5 @@
+# Troque aqui o nome e a descrição do site
+title: "Meu Site"
+description: "Bem-vindo! Aqui você encontra meus documentos para ler e baixar."
+lang: pt-BR
+exclude: [README.md]

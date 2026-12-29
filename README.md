@@ -1,1 +1,7 @@
-# meu-site
+# Meu site
+
+- **Publicar um documento:** abra a pasta `documentos`, clique em **Add file → Upload files**, arraste o arquivo e clique em **Commit changes**. Ele aparece no site sozinho em alguns minutos.
+- **Remover um documento:** abra o arquivo e escolha **Delete file**. Ele continua no histórico do repositório.
+- **Mudar nome e descrição:** edite `_config.yml`.
+
+Tudo aqui é público. Não envie documentos pessoais ou confidenciais.
