@@ -2,8 +2,8 @@
 // A chave fica só nesta variável: nunca é gravada no navegador nem no site.
 let chave = '';
 const REPO = document.body.dataset.repo;
-const TIPOS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'txt', 'csv', 'jpg', 'jpeg', 'png', 'webp', 'zip'];
-const LIMITE = 25 * 1024 * 1024;
+const TIPOS = ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'txt', 'csv', 'jpg', 'jpeg', 'png', 'webp', 'zip', 'apk'];
+const limiteMB = nome => extensao(nome) === 'apk' ? 50 : 25;
 const $ = id => document.getElementById(id);
 const opcoesPasta = [...document.querySelectorAll('input[name=pasta]')];
 const PASTAS = opcoesPasta.map(o => o.value);
@@ -23,6 +23,7 @@ function avisar(texto, erro = false) {
 function categoriaDe(ext) {
   if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'avif'].includes(ext)) return 'img';
   if (ext === 'pdf') return 'pdf';
+  if (ext === 'apk') return 'app';
   if (['xls', 'xlsx', 'csv', 'ods'].includes(ext)) return 'sheet';
   if (['ppt', 'pptx', 'odp'].includes(ext)) return 'slide';
   if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) return 'zip';
@@ -49,6 +50,7 @@ async function api(caminho, opcoes = {}) {
     403: 'O GitHub recusou. Verifique se a chave tem a permissão "Contents: Read and write" ou espere alguns minutos.',
     404: 'A chave não tem acesso a este repositório.',
     409: 'O repositório mudou durante a operação. Tente de novo.',
+    413: 'O arquivo é grande demais para o GitHub.',
     422: 'O GitHub não aceitou este arquivo. Recarregue a página e tente de novo.',
   }[r.status] || `O GitHub respondeu com erro ${r.status}. Tente mais tarde.`);
   erro.status = r.status;
@@ -67,7 +69,7 @@ function problema(arquivo, nome) {
   if (!TIPOS.includes(extensao(nome)) || nome.length < 5) return 'tipo de arquivo não permitido';
   if (nome.length > 120) return 'nome muito longo';
   if (!arquivo.size) return 'arquivo vazio';
-  if (arquivo.size > LIMITE) return 'maior que 25 MB';
+  if (arquivo.size > limiteMB(nome) * 1024 * 1024) return `maior que ${limiteMB(nome)} MB`;
   return '';
 }
 
@@ -242,9 +244,14 @@ function mostrarSituacao() {
   }));
 }
 
-async function shaPublicado(nome) {
-  const r = await fetch(`../documentos/${codificar(nome)}?t=${Date.now()}`, { cache: 'no-store' });
+async function shaPublicado(nome, p) {
+  const url = `../documentos/${codificar(nome)}?t=${Date.now()}`;
+  // Só baixa o arquivo de novo quando o servidor indica que ele mudou.
+  const etag = (await fetch(url, { method: 'HEAD', cache: 'no-store' })).headers.get('etag');
+  if (etag && etag === p.etag) return '';
+  const r = await fetch(url, { cache: 'no-store' });
   if (!r.ok) return '';
+  p.etag = etag;
   const dados = new Uint8Array(await r.arrayBuffer()), topo = new TextEncoder().encode(`blob ${dados.length}\0`);
   const tudo = new Uint8Array(topo.length + dados.length);
   tudo.set(topo); tudo.set(dados, topo.length);
@@ -267,7 +274,7 @@ async function acompanhar(nome, sha, trocado = false) {
         const nomes = new Set([...pagina.querySelectorAll('a.folha')].map(a => decodeURIComponent(a.getAttribute('href').split('/documentos/')[1]).normalize('NFC')));
         for (const [n, p] of abertos()) {
           const visivel = nomes.has(n.normalize('NFC'));
-          if (p.sha ? visivel && (!p.trocado || await shaPublicado(n) === p.sha) : !visivel) p.estado = 'pronto';
+          if (p.sha ? visivel && (!p.trocado || await shaPublicado(n, p) === p.sha) : !visivel) p.estado = 'pronto';
         }
       }
     } catch { /* falha passageira: tenta na próxima volta */ }
