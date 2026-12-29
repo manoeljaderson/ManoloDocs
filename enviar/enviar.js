@@ -13,6 +13,21 @@ function avisar(texto, erro = false) {
   $('msg').hidden = !texto;
 }
 
+function categoriaDe(ext) {
+  if (['jpg', 'jpeg', 'png', 'webp', 'gif', 'svg', 'avif'].includes(ext)) return 'img';
+  if (ext === 'pdf') return 'pdf';
+  if (['xls', 'xlsx', 'csv', 'ods'].includes(ext)) return 'sheet';
+  if (['ppt', 'pptx', 'odp'].includes(ext)) return 'slide';
+  if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) return 'zip';
+  return 'doc';
+}
+
+function formatarTamanho(bytes) {
+  if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10240 ? 1 : 0).replace('.', ',')} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
+}
+
 async function api(caminho, opcoes = {}) {
   let r;
   try {
@@ -49,23 +64,89 @@ function problema(arquivo, nome) {
   return '';
 }
 
-function linha(nome, detalhe, rotulo, acao) {
-  const li = document.createElement('li'), texto = document.createElement('span'), b = document.createElement('button');
-  texto.textContent = nome;
-  if (detalhe) { const s = document.createElement('small'); s.textContent = detalhe; texto.append(s); }
-  b.type = 'button'; b.className = 'botao leve'; b.textContent = rotulo; b.disabled = ocupado;
+function criarBadge(nome) {
+  const ext = extensao(nome) || 'arq';
+  const badge = document.createElement('span');
+  badge.className = 'badge';
+  badge.dataset.cat = categoriaDe(ext);
+  badge.textContent = ext.toUpperCase();
+  return badge;
+}
+
+function linha(nome, detalhe, rotulo, acao, opcoes = {}) {
+  const li = document.createElement('li');
+  const info = document.createElement('div');
+  info.className = 'linha-info';
+
+  const texto = document.createElement('div');
+  texto.className = 'linha-texto';
+
+  const spanNome = document.createElement('span');
+  spanNome.className = 'linha-nome';
+  spanNome.textContent = nome;
+  texto.append(spanNome);
+
+  if (detalhe) {
+    const s = document.createElement('span');
+    s.className = `linha-meta${opcoes.aviso ? ' aviso-cor' : ''}`;
+    s.textContent = detalhe;
+    texto.append(s);
+  }
+
+  info.append(criarBadge(nome), texto);
+
+  const acoes = document.createElement('div');
+  acoes.className = 'linha-acoes';
+
+  if (opcoes.urlAbrir) {
+    const a = document.createElement('a');
+    a.className = 'botao leve pequeno';
+    a.href = opcoes.urlAbrir;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    a.textContent = 'Abrir';
+    acoes.append(a);
+  }
+
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = `botao pequeno ${opcoes.perigo ? 'perigo' : 'leve'}`;
+  b.textContent = rotulo;
+  b.disabled = ocupado;
   b.setAttribute('aria-label', `${rotulo} ${nome}`);
   b.addEventListener('click', acao);
-  li.append(texto, b);
+  acoes.append(b);
+
+  li.append(info, acoes);
   return li;
 }
 
 function desenhar() {
-  $('fila').replaceChildren(...fila.map(f => linha(f.nome, publicados.has(f.nome) ? 'Vai substituir o arquivo publicado' : '', 'Tirar', () => {
-    fila = fila.filter(x => x !== f); desenhar();
-  })));
-  $('lista').replaceChildren(...[...publicados.keys()].map(n => linha(n, '', 'Apagar', () => apagar(n))));
-  if (!publicados.size) { const li = document.createElement('li'); li.textContent = 'Nenhum documento publicado.'; $('lista').append(li); }
+  $('fila').replaceChildren(...fila.map(f => {
+    const tamanho = formatarTamanho(f.arquivo.size);
+    const detalhe = publicados.has(f.nome) ? `${tamanho} · Vai substituir o arquivo publicado` : tamanho;
+    return linha(f.nome, detalhe, 'Tirar', () => {
+      fila = fila.filter(x => x !== f); desenhar();
+    }, { aviso: publicados.has(f.nome) });
+  }));
+
+  const nomesPublicados = [...publicados.keys()];
+  if ($('publicados-qtd')) $('publicados-qtd').textContent = String(nomesPublicados.length);
+
+  if (nomesPublicados.length) {
+    $('lista').replaceChildren(...nomesPublicados.map(n =>
+      linha(n, '', 'Apagar', () => apagar(n), {
+        perigo: true,
+        urlAbrir: `../documentos/${encodeURIComponent(n)}`,
+      })
+    ));
+  } else {
+    const li = document.createElement('li');
+    li.className = 'vazio-lista';
+    li.textContent = 'Nenhum documento publicado ainda.';
+    $('lista').replaceChildren(li);
+  }
+
   $('enviar').disabled = ocupado || !fila.length || !$('aceite').checked;
   $('arquivos').disabled = $('sair').disabled = $('aceite').disabled = ocupado;
 }
@@ -103,18 +184,43 @@ let acompanhando = false;
 
 function mostrarSituacao() {
   $('situacao').replaceChildren(...[...pendentes].map(([nome, p]) => {
-    const li = document.createElement('li'), texto = document.createElement('span'), s = document.createElement('small');
-    texto.textContent = nome;
-    s.textContent = p.estado === 'pronto' ? (p.sha ? 'Já está no site' : 'Saiu do site')
-      : p.estado === 'demorou' ? 'Está demorando mais que o normal' : p.sha ? 'Publicando, espere um pouco...' : 'Removendo, espere um pouco...';
-    s.classList.toggle('ok', p.estado === 'pronto');
-    texto.append(s); li.append(texto);
+    const li = document.createElement('li');
+    const info = document.createElement('div');
+    info.className = 'linha-info';
+
+    const texto = document.createElement('div');
+    texto.className = 'linha-texto';
+
+    const spanNome = document.createElement('span');
+    spanNome.className = 'linha-nome';
+    spanNome.textContent = nome;
+
+    const s = document.createElement('span');
+    s.className = `linha-meta${p.estado === 'pronto' ? ' ok' : p.estado === 'demorou' ? ' aviso-cor' : ''}`;
+    if (p.estado === 'publicando') {
+      const spin = document.createElement('span');
+      spin.className = 'spinner';
+      spin.setAttribute('aria-hidden', 'true');
+      s.append(spin);
+    }
+    const statusTxt = p.estado === 'pronto' ? (p.sha ? 'Já está no site' : 'Saiu do site')
+      : p.estado === 'demorou' ? 'Está demorando mais que o normal'
+      : p.sha ? 'Publicando, espere um pouco...' : 'Removendo, espere um pouco...';
+    s.append(document.createTextNode(statusTxt));
+
+    texto.append(spanNome, s);
+    info.append(criarBadge(nome), texto);
+    li.append(info);
+
     if (p.estado === 'demorou' || (p.estado === 'pronto' && p.sha)) {
+      const acoes = document.createElement('div');
+      acoes.className = 'linha-acoes';
       const a = document.createElement('a');
-      a.className = 'botao leve'; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.className = 'botao leve pequeno'; a.target = '_blank'; a.rel = 'noopener noreferrer';
       a.textContent = p.sha && p.estado === 'pronto' ? 'Abrir' : 'Ver andamento';
       a.href = p.estado === 'pronto' ? `../documentos/${encodeURIComponent(nome)}?v=${p.sha.slice(0, 8)}` : `https://github.com/${REPO}/actions`;
-      li.append(a);
+      acoes.append(a);
+      li.append(acoes);
     }
     return li;
   }));
@@ -192,9 +298,22 @@ async function apagar(nome) {
 
 function sair() {
   chave = ''; fila = []; publicados = new Map();
-  $('chave').value = ''; $('aceite').checked = false;
+  $('chave').value = ''; $('chave').type = 'password'; $('aceite').checked = false;
+  if ($('toggle-chave')) {
+    $('toggle-chave').setAttribute('aria-pressed', 'false');
+    $('toggle-chave').setAttribute('aria-label', 'Mostrar chave');
+  }
   desenhar();
-  $('painel').hidden = true; $('entrar').hidden = false;
+  $('painel').hidden = true; $('entrar-wrap').hidden = false;
+}
+
+if ($('toggle-chave')) {
+  $('toggle-chave').addEventListener('click', () => {
+    const mostrar = $('chave').type === 'password';
+    $('chave').type = mostrar ? 'text' : 'password';
+    $('toggle-chave').setAttribute('aria-pressed', String(mostrar));
+    $('toggle-chave').setAttribute('aria-label', mostrar ? 'Ocultar chave' : 'Mostrar chave');
+  });
 }
 
 $('entrar').addEventListener('submit', async ev => {
@@ -210,7 +329,7 @@ $('entrar').addEventListener('submit', async ev => {
     const r = await api('');
     if (!r.permissions || !r.permissions.push) throw new Error('Esta conta não pode publicar neste site.');
     await carregar();
-    $('chave').value = ''; $('entrar').hidden = true; $('painel').hidden = false; avisar('');
+    $('chave').value = ''; $('entrar-wrap').hidden = true; $('painel').hidden = false; avisar('');
   } catch (e) { chave = ''; avisar(e.message, true); }
   ocupado = false; desenhar();
 });
@@ -235,5 +354,5 @@ for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, renovar
 window.addEventListener('pagehide', sair);
 
 // Não funciona dentro de outra página, para evitar cliques enganosos.
-if (window.top === window.self) $('entrar').hidden = false;
+if (window.top === window.self) $('entrar-wrap').hidden = false;
 else avisar('Abra esta página diretamente, fora de outro site.', true);
